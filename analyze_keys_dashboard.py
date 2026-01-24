@@ -150,6 +150,24 @@ def compute_min_entropy(bitstring):
 
     return -math.log2(pmax)
 
+# --------------------------------
+# WORST-CASE PREDICTABILITY (Pmax)
+# --------------------------------
+def compute_worst_case_predictability(min_entropy_values):
+    """
+    Convert a list of min-entropy values (Hmin) into worst-case
+    predictability values Pmax = 2^-Hmin.
+    Returns a list of Pmax values for dashboard visualization.
+    """
+    pmax_values = []
+    for h in min_entropy_values:
+        # Guard against invalid or zero entropy
+        if h <= 0:
+            pmax_values.append(1.0)  # fully predictable
+        else:
+            pmax_values.append(2 ** (-h))
+    return pmax_values
+
 # -----------------------------
 # DUPLICATE DETECTION
 # -----------------------------
@@ -451,6 +469,7 @@ def generate_html_dashboard(
     autocorr_path,
     autocorr_tag,          # NEW
     minent_hist_path,
+    pmax_hist_path,
     monobit_hist_path,
     hamming_hist_path,
     health_score,
@@ -611,6 +630,22 @@ def generate_html_dashboard(
 </section>
 
 <section>
+  <h2>Worst-Case Predictability Distribution</h2>
+
+  <img src="{pmax_hist_path}" alt="Worst-Case Predictability Histogram">
+
+  <div class="legend-block">
+    <h3>Legend: Worst-Case Predictability</h3>
+    <ul>
+      <li>Pmax = 2^-Hmin</li>
+      <li>Represents attacker's best possible guess success rate</li>
+      <li>Ideal randomness: values cluster near 0.50</li>
+      <li>Higher values indicate more predictable bits</li>
+    </ul>
+  </div>
+</section>
+
+<section>
   <h2>Monobit p-value Distribution</h2>
 
   <img src="{monobit_hist_path}" alt="Monobit Histogram">
@@ -683,6 +718,14 @@ def main():
 
     df["min_entropy"] = minents
     print("DEBUG first bitstring:", bitstrings[0])
+    
+	# -----------------------------------
+    # Compute worst-case predictability (Pmax)
+    # -----------------------------------
+    log("Computing worst-case predictability ...")
+    pmax_values = compute_worst_case_predictability(minents)
+    pmax_hist_path = os.path.join(PLOTS_DIR, "predictability_hist.png")
+    plot_histogram(pmax_values, "Worst-Case Predictability Distribution", "Pmax", pmax_hist_path)
 
     # -----------------------------------
     # Compute Hamming distances
@@ -814,6 +857,7 @@ def main():
     minent_hist_path=minent_hist_path,
     monobit_hist_path=monobit_hist_path,
     hamming_hist_path=hamming_hist_path,
+    pmax_hist_path=pmax_hist_path,
     health_score=health_score,
     total_keys=total_keys
 )
